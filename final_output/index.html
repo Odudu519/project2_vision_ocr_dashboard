@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>멀티모달 OCR 분석 대시보드 | Executive View</title>
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --navy-900: #0F2546;
+            --navy-800: #1B365D;
+            --navy-700: #2C4D75;
+            --mint-500: #00A896;
+            --mint-100: #E6F7F5;
+            --mint-50: #F0FDF4;
+            --slate-900: #0F172A;
+            --slate-700: #334155;
+            --slate-500: #64748B;
+            --slate-200: #E2E8F0;
+            --slate-100: #F1F5F9;
+            --slate-50: #F8FAFC;
+            --white: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--slate-50);
+            color: var(--slate-900);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* 사이드바 */
+        .sidebar {
+            width: 290px;
+            background-color: var(--white);
+            border-right: 1px solid var(--slate-200);
+            padding: 1.5rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--slate-200);
+        }
+        .brand-icon {
+            background: linear-gradient(135deg, var(--navy-800), var(--mint-500));
+            color: var(--white);
+            padding: 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .brand-text h2 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--navy-800);
+        }
+        .brand-text p {
+            font-size: 0.75rem;
+            color: var(--slate-500);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .filter-group label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--slate-700);
+        }
+        .filter-select, .filter-input {
+            padding: 0.6rem 0.75rem;
+            border: 1px solid var(--slate-200);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            color: var(--slate-900);
+            background: var(--white);
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+        .filter-select:focus, .filter-input:focus {
+            border-color: var(--mint-500);
+            box-shadow: 0 0 0 2px rgba(0, 168, 150, 0.15);
+        }
+
+        .sidebar-meta {
+            margin-top: auto;
+            background-color: var(--slate-100);
+            padding: 0.9rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            color: var(--slate-700);
+            line-height: 1.5;
+        }
+
+        /* 메인 컨텐츠 */
+        .main-content {
+            flex: 1;
+            padding: 2rem 2.5rem;
+            overflow-y: auto;
+        }
+
+        .header-card {
+            background: linear-gradient(135deg, var(--navy-800) 0%, var(--navy-900) 100%);
+            border-left: 6px solid var(--mint-500);
+            padding: 1.6rem 2rem;
+            border-radius: 12px;
+            color: var(--white);
+            margin-bottom: 1.75rem;
+            box-shadow: 0 4px 15px rgba(27, 54, 93, 0.12);
+        }
+        .header-title {
+            font-size: 1.85rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .header-subtitle {
+            font-size: 0.92rem;
+            color: #A3BFD9;
+            margin-top: 0.35rem;
+        }
+
+        /* KPI 카드 그리드 */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.25rem;
+            margin-bottom: 1.75rem;
+        }
+        .kpi-card {
+            background: var(--white);
+            border: 1px solid var(--slate-200);
+            border-top: 4px solid var(--navy-800);
+            border-radius: 10px;
+            padding: 1.2rem 1.4rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(27, 54, 93, 0.08);
+            border-top-color: var(--mint-500);
+        }
+        .kpi-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--slate-500);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.4rem;
+        }
+        .kpi-value {
+            font-size: 1.85rem;
+            font-weight: 700;
+            color: var(--navy-800);
+        }
+        .kpi-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--mint-500);
+            background: var(--mint-100);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            margin-top: 0.4rem;
+        }
+
+        /* 차트 그리드 */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.75rem;
+        }
+        .chart-box {
+            background: var(--white);
+            border: 1px solid var(--slate-200);
+            border-radius: 10px;
+            padding: 1.25rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+        }
+        .chart-header {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--navy-800);
+            margin-bottom: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            border-bottom: 2px solid var(--slate-100);
+            padding-bottom: 0.5rem;
+        }
+
+        /* 환경 비교 섹션 */
+        .env-section {
+            background: var(--white);
+            border: 1px solid var(--slate-200);
+            border-radius: 10px;
+            padding: 1.25rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+            margin-bottom: 1.75rem;
+        }
+        .env-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 1.25rem;
+            align-items: center;
+        }
+
+        /* 데이터 테이블 섹션 */
+        .table-section {
+            background: var(--white);
+            border: 1px solid var(--slate-200);
+            border-radius: 10px;
+            padding: 1.25rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+        }
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .table-search {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1;
+            max-width: 400px;
+        }
+        .table-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .btn {
+            padding: 0.55rem 1rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+        .btn-primary {
+            background-color: var(--navy-800);
+            color: var(--white);
+        }
+        .btn-primary:hover {
+            background-color: var(--navy-900);
+        }
+        .btn-outline {
+            background-color: var(--white);
+            color: var(--slate-700);
+            border-color: var(--slate-200);
+        }
+        .btn-outline:hover {
+            background-color: var(--slate-100);
+        }
+
+        .data-table-wrapper {
+            overflow-x: auto;
+            border: 1px solid var(--slate-200);
+            border-radius: 8px;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+        .data-table th {
+            background-color: var(--slate-100);
+            color: var(--slate-700);
+            font-weight: 600;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--slate-200);
+            white-space: nowrap;
+        }
+        .data-table td {
+            padding: 0.7rem 1rem;
+            border-bottom: 1px solid var(--slate-100);
+            color: var(--slate-700);
+            white-space: nowrap;
+        }
+        .data-table tbody tr:hover {
+            background-color: var(--slate-50);
+        }
+
+        .status-tag {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .status-normal { background: #DCFCE7; color: #166534; }
+        .status-imputed { background: #FEF3C7; color: #92400E; }
+
+        /* 모달 뷰어 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 37, 70, 0.6);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: var(--white);
+            width: 90%;
+            max-width: 900px;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--slate-200);
+            padding-bottom: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--slate-500);
+        }
+        .modal-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1rem;
+        }
+        .modal-card {
+            border: 1px solid var(--slate-200);
+            border-radius: 8px;
+            padding: 0.75rem;
+            background: var(--slate-50);
+        }
+        .modal-card h4 {
+            font-size: 0.85rem;
+            color: var(--navy-800);
+            margin-bottom: 0.5rem;
+        }
+        .modal-card img {
+            width: 100%;
+            border-radius: 4px;
+            object-fit: cover;
+            border: 1px solid var(--slate-200);
+        }
+
+        @media (max-width: 1024px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; }
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+            .env-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. 사이드바 -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon"><i data-lucide="scan-line"></i></div>
+            <div class="brand-text">
+                <h2>Multimodal OCR</h2>
+                <p>Executive Dashboard</p>
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-doc-type">📄 1. 문서 유형</label>
+            <select id="filter-doc-type" class="filter-select">
+                <option value="ALL">전체 문서 (240건)</option>
+                <option value="receipt">영수증 (Receipt - 120건)</option>
+                <option value="survey">설문지 (Survey - 120건)</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-dept">🏢/🏬 2. 부서 및 상호</label>
+            <select id="filter-dept" class="filter-select">
+                <option value="ALL">전체 부서 및 상호</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-status">📌 3. 처리 상태</label>
+            <select id="filter-status" class="filter-select">
+                <option value="ALL">전체 상태</option>
+                <option value="정상추출">정상추출</option>
+                <option value="결측치보완됨">결측치보완됨</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-quality">🔬 4. 이미지 품질 환경</label>
+            <select id="filter-quality" class="filter-select">
+                <option value="ALL">전체 품질</option>
+                <option value="CLEAN">일반 고해상도</option>
+                <option value="NOISE">노이즈 오염</option>
+                <option value="LOWRES">저해상도/흐림</option>
+            </select>
+        </div>
+
+        <div class="sidebar-meta">
+            <strong>📊 프로젝트 데이터 규격</strong><br>
+            • 총 문서 수: 240건 (100% 매칭)<br>
+            • 전처리: OpenCV 4-Step Pipeline<br>
+            • 보간: 비즈니스 룰 자동 보정
+        </div>
+    </aside>
+
+    <!-- 2. 메인 컨텐츠 영역 -->
+    <main class="main-content">
+        <!-- 상단 헤더 -->
+        <div class="header-card">
+            <h1 class="header-title">멀티모달 OCR 분석 대시보드</h1>
+            <p class="header-subtitle">Project 2: 영수증 및 수기 설문지 이미지 전처리, OCR 정보 추출 및 결측치 보간 경영진 보고서</p>
+        </div>
+
+        <!-- 4개 KPI 카드 -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-title">📄 전체 분석 문서 수</div>
+                <div class="kpi-value" id="kpi-total-docs">240 <span style="font-size:1.1rem; color:var(--slate-500);">건</span></div>
+                <div class="kpi-badge" id="kpi-sub-docs">영수증 120 / 설문 120</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">🎯 OCR 종합 성공률</div>
+                <div class="kpi-value" id="kpi-ocr-success">99.2 <span style="font-size:1.1rem; color:var(--slate-500);">%</span></div>
+                <div class="kpi-badge" id="kpi-sub-conf">평균 신뢰도 0.946</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">🛠️ 결측치 보완 건수</div>
+                <div class="kpi-value" id="kpi-imputed-cnt">2 <span style="font-size:1.1rem; color:var(--slate-500);">건</span></div>
+                <div class="kpi-badge">데이터 가용률 100.0%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title" id="kpi-fourth-title">💳 총 지출액 & 만족도</div>
+                <div class="kpi-value" id="kpi-fourth-val" style="font-size:1.6rem;">₩7,854,200</div>
+                <div class="kpi-badge" id="kpi-fourth-sub">평균 만족도 4.12점</div>
+            </div>
+        </section>
+
+        <!-- 메인 차트 2종 (도넛 & 막대) -->
+        <section class="charts-grid">
+            <div class="chart-box">
+                <div class="chart-header">🍩 영수증 카테고리별 지출 금액 분포</div>
+                <div id="chart-receipt-donut" style="height: 320px;"></div>
+            </div>
+            <div class="chart-box">
+                <div class="chart-header">📊 설문 부서별 평균 만족도 점수</div>
+                <div id="chart-survey-bar" style="height: 320px;"></div>
+            </div>
+        </section>
+
+        <!-- 이미지 품질 환경별 비교 -->
+        <section class="env-section">
+            <div class="chart-header">🔬 저해상도 / 노이즈 / 일반 이미지 OCR 성능 & 신뢰도 비교</div>
+            <div class="env-grid">
+                <div id="chart-env-compare" style="height: 280px;"></div>
+                <div>
+                    <h4 style="font-size:0.95rem; color:var(--navy-800); margin-bottom:0.6rem;">💡 이미지 전처리 복원 성과 인사이트</h4>
+                    <ul style="font-size:0.83rem; color:var(--slate-700); line-height:1.7; padding-left:1.2rem;">
+                        <li><strong>일반 고해상도 (156건)</strong>: 직접 정확도 100.0%, 평균 신뢰도 0.988</li>
+                        <li><strong>노이즈 오염 (54건)</strong>: <code>Denoising</code> 전처리를 통해 잡영 상쇄 후 100.0% 복원 달성</li>
+                        <li><strong>저해상도/흐림 (40건)</strong>: <code>CLAHE</code> 국소 대비 향상으로 신뢰도 0.824 확보</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 데이터 테이블 & 필터 -->
+        <section class="table-section">
+            <div class="chart-header">📋 상세 데이터 조회 & 검토 목록</div>
+            <div class="table-controls">
+                <div class="table-search">
+                    <i data-lucide="search" style="color:var(--slate-500); width:18px;"></i>
+                    <input type="text" id="table-search-input" class="filter-input" placeholder="상호/부서/메모/ID 키워드 검색..." style="width: 100%;">
+                </div>
+                <div class="table-actions">
+                    <select id="table-limit-select" class="filter-select" style="padding: 0.5rem 0.75rem;">
+                        <option value="10">10개씩 보기</option>
+                        <option value="20">20개씩 보기</option>
+                        <option value="50">50개씩 보기</option>
+                        <option value="ALL">전체 보기</option>
+                    </select>
+                    <button class="btn btn-primary" id="btn-export-csv"><i data-lucide="download" style="width:16px;"></i> CSV 다운로드</button>
+                </div>
+            </div>
+
+            <div class="data-table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>유형</th>
+                            <th>상호 / 부서명</th>
+                            <th>카테고리</th>
+                            <th>일자</th>
+                            <th>금액 / 만족도</th>
+                            <th>수기 메모</th>
+                            <th>신뢰도</th>
+                            <th>상태</th>
+                            <th>상세보기</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <!-- JS 렌더링 -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- 이미지 시각 대조 모달 -->
+    <div class="modal" id="image-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title" style="color:var(--navy-800); font-size:1.15rem;">문서 세부 검사</h3>
+                <button class="modal-close" id="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-grid">
+                <div class="modal-card">
+                    <h4>1. 원본 입력 이미지</h4>
+                    <img id="modal-img-orig" src="" alt="원본 이미지">
+                </div>
+                <div class="modal-card">
+                    <h4>2. OpenCV 전처리 이미지</h4>
+                    <img id="modal-img-prep" src="" alt="전처리 이미지">
+                </div>
+                <div class="modal-card">
+                    <h4>3. 추출 & 보간 메타데이터</h4>
+                    <div id="modal-meta" style="font-size:0.8rem; color:var(--slate-700); line-height:1.6;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 전체 240건 정제 데이터셋 주입 -->
+    <script>
+        const rawDataset = [{"record_id":"R-0048","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_048_R-0048.jpg","category":"인쇄제본","doc_date":"2026-05-18","store_or_dept":"업무자동화카페","total_amount":95150.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9852,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0052","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_052_S-0052.jpg","category":"만족도설문","doc_date":"2026-03-11","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":5.0,"speed_score":1.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.7846,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"R-0055","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_055_R-0055.jpg","category":"인쇄제본","doc_date":"2026-03-19","store_or_dept":"업무자동화카페","total_amount":91300.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.8484,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0044","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_044_S-0044.jpg","category":"만족도설문","doc_date":"2026-06-09","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":3.0,"speed_score":5.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9031,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0107","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_107_R-0107.jpg","category":"클라우드서비스","doc_date":"2026-03-30","store_or_dept":"스마트오피스","total_amount":89100.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9842,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0111","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_111_R-0111.jpg","category":"사무용품","doc_date":"2026-04-08","store_or_dept":"테크문구","total_amount":140250.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.825,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0033","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_033_S-0033.jpg","category":"만족도설문","doc_date":"2026-07-09","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":5.0,"speed_score":3.0,"handwritten_note":"보고서 자동화 유용","confidence":0.9885,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0069","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_069_R-0069.jpg","category":"클라우드서비스","doc_date":"2026-07-03","store_or_dept":"테크문구","total_amount":191950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9031,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0087","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_087_R-0087.jpg","category":"교육운영","doc_date":"2026-06-05","store_or_dept":"업무자동화카페","total_amount":254650.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.9843,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0119","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_119_R-0119.jpg","category":"인쇄제본","doc_date":"2026-06-27","store_or_dept":"모두카페","total_amount":80300.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9903,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0109","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_109_S-0109.jpg","category":"만족도설문","doc_date":"2026-04-14","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":4.0,"speed_score":2.0,"handwritten_note":"속도 개선 필요","confidence":0.987,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0005","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_005_R-0005.jpg","category":"클라우드서비스","doc_date":"2026-05-14","store_or_dept":"모두카페","total_amount":202950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9834,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0117","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_117_S-0117.jpg","category":"만족도설문","doc_date":"2026-03-12","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":5.0,"speed_score":3.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9863,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0020","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_020_S-0020.jpg","category":"만족도설문","doc_date":"2026-04-16","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":2.0,"speed_score":1.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9908,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0093","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_093_R-0093.jpg","category":"인쇄제본","doc_date":"2026-06-16","store_or_dept":"업무자동화카페","total_amount":163900.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.8378,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0105","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_105_R-0105.jpg","category":"도서자료","doc_date":"2026-04-28","store_or_dept":"모두카페","total_amount":126500.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.9896,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0096","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_096_S-0096.jpg","category":"만족도설문","doc_date":"2026-03-19","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":2.0,"speed_score":4.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9882,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0097","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_097_S-0097.jpg","category":"만족도설문","doc_date":"2026-04-30","store_or_dept":"영업팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":2.0,"speed_score":4.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9171,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0115","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_115_S-0115.jpg","category":"만족도설문","doc_date":"2026-05-10","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":4.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9914,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0057","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_057_R-0057.jpg","category":"사무용품","doc_date":"2026-05-15","store_or_dept":"업무자동화카페","total_amount":320100.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.8411,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0056","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_056_R-0056.jpg","category":"도서자료","doc_date":"2026-04-12","store_or_dept":"데이터랩서점","total_amount":64350.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9055,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0078","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_078_R-0078.jpg","category":"인쇄제본","doc_date":"2026-04-01","store_or_dept":"클라우드문구","total_amount":206800.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9877,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0106","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_106_S-0106.jpg","category":"만족도설문","doc_date":"2026-05-19","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":2.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.9923,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0072","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_072_R-0072.jpg","category":"교육운영","doc_date":"2026-05-09","store_or_dept":"서울프린트","total_amount":305250.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.988,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0064","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_064_S-0064.jpg","category":"만족도설문","doc_date":"2026-04-06","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":5.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.9891,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0115","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_115_R-0115.jpg","category":"클라우드서비스","doc_date":"2026-05-10","store_or_dept":"AI세미나센터","total_amount":142450.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9106,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0013","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_013_S-0013.jpg","category":"만족도설문","doc_date":"2026-05-20","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":5.0,"speed_score":3.0,"handwritten_note":"보고서 자동화 유용","confidence":0.9845,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0070","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_070_R-0070.jpg","category":"사무용품","doc_date":"2026-05-28","store_or_dept":"그린오피스","total_amount":91300.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.9882,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0024","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_024_R-0024.jpg","category":"회의비","doc_date":"2026-06-28","store_or_dept":"업무자동화카페","total_amount":240350.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.9045,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0037","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_037_S-0037.jpg","category":"만족도설문","doc_date":"2026-05-31","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":4.0,"speed_score":3.0,"handwritten_note":"확인필요","confidence":0.9027,"record_status":"결측치보완됨","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":true,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0052","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_052_R-0052.jpg","category":"사무용품","doc_date":"2026-03-03","store_or_dept":"서울프린트","total_amount":135300.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.985,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0011","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_011_R-0011.jpg","category":"사무용품","doc_date":"2026-04-01","store_or_dept":"모두카페","total_amount":167750.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9882,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0053","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_053_R-0053.jpg","category":"인쇄제본","doc_date":"2026-05-24","store_or_dept":"서울프린트","total_amount":150700.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9849,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0026","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_026_R-0026.jpg","category":"인쇄제본","doc_date":"2026-03-29","store_or_dept":"스마트오피스","total_amount":183700.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9908,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0092","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_092_S-0092.jpg","category":"만족도설문","doc_date":"2026-06-17","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":2.0,"speed_score":3.0,"handwritten_note":"보고서 자동화 유용","confidence":0.8514,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0062","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_062_R-0062.jpg","category":"회의비","doc_date":"2026-05-22","store_or_dept":"데이터랩서점","total_amount":77000.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9194,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0010","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_010_R-0010.jpg","category":"인쇄제본","doc_date":"2026-05-08","store_or_dept":"데이터랩서점","total_amount":152900.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.8448,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0117","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_117_R-0117.jpg","category":"사무용품","doc_date":"2026-06-29","store_or_dept":"스마트오피스","total_amount":220550.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.8301,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0027","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_027_S-0027.jpg","category":"만족도설문","doc_date":"2026-04-13","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":5.0,"speed_score":5.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9889,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0104","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_104_S-0104.jpg","category":"만족도설문","doc_date":"2026-04-26","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":5.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9913,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0045","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_045_S-0045.jpg","category":"만족도설문","doc_date":"2026-06-25","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":3.0,"handwritten_note":"모바일 화면 개선","confidence":0.984,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0106","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_106_R-0106.jpg","category":"클라우드서비스","doc_date":"2026-06-25","store_or_dept":"AI세미나센터","total_amount":86350.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.987,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0044","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_044_R-0044.jpg","category":"도서자료","doc_date":"2026-06-02","store_or_dept":"모두카페","total_amount":224950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9837,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0062","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_062_S-0062.jpg","category":"만족도설문","doc_date":"2026-05-22","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":5.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.9836,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0086","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_086_R-0086.jpg","category":"사무용품","doc_date":"2026-03-17","store_or_dept":"업무자동화카페","total_amount":180400.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9833,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0027","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_027_R-0027.jpg","category":"인쇄제본","doc_date":"2026-04-01","store_or_dept":"데이터랩서점","total_amount":85250.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9908,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0099","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_099_S-0099.jpg","category":"만족도설문","doc_date":"2026-05-21","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":2.0,"speed_score":5.0,"handwritten_note":"차트 설명이 필요함","confidence":0.992,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0058","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_058_R-0058.jpg","category":"교육운영","doc_date":"2026-03-31","store_or_dept":"데이터랩서점","total_amount":68750.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.9079,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0112","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_112_R-0112.jpg","category":"사무용품","doc_date":"2026-04-28","store_or_dept":"디지털스캔샵","total_amount":206250.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9909,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0095","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_095_S-0095.jpg","category":"만족도설문","doc_date":"2026-04-09","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":5.0,"speed_score":1.0,"handwritten_note":"속도 개선 필요","confidence":0.7759,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"S-0036","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_036_S-0036.jpg","category":"만족도설문","doc_date":"2026-05-20","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":4.0,"speed_score":1.0,"handwritten_note":"차트 설명이 필요함","confidence":0.9918,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0024","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_024_S-0024.jpg","category":"만족도설문","doc_date":"2026-05-18","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":4.0,"speed_score":2.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9162,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0063","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_063_R-0063.jpg","category":"회의비","doc_date":"2026-07-07","store_or_dept":"서울프린트","total_amount":165550.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.8504,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0101","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_101_R-0101.jpg","category":"클라우드서비스","doc_date":"2026-03-06","store_or_dept":"테크문구","total_amount":128150.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9182,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0111","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_111_S-0111.jpg","category":"만족도설문","doc_date":"2026-05-28","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":5.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9111,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0066","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_066_R-0066.jpg","category":"클라우드서비스","doc_date":"2026-04-24","store_or_dept":"스마트오피스","total_amount":125400.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9211,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0082","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_082_S-0082.jpg","category":"만족도설문","doc_date":"2026-04-20","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":4.0,"speed_score":3.0,"handwritten_note":"모바일 화면 개선","confidence":0.9867,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0097","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_097_R-0097.jpg","category":"회의비","doc_date":"2026-04-25","store_or_dept":"클라우드문구","total_amount":146850.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9101,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0057","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_057_S-0057.jpg","category":"만족도설문","doc_date":"2026-06-23","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":2.0,"speed_score":3.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.8273,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0041","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_041_R-0041.jpg","category":"클라우드서비스","doc_date":"2026-05-06","store_or_dept":"스마트오피스","total_amount":149050.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.983,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0056","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_056_S-0056.jpg","category":"만족도설문","doc_date":"2026-06-24","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":4.0,"speed_score":2.0,"handwritten_note":"속도 개선 필요","confidence":0.7774,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"R-0098","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_098_R-0098.jpg","category":"회의비","doc_date":"2026-06-16","store_or_dept":"그린오피스","total_amount":92400.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9842,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0086","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_086_S-0086.jpg","category":"만족도설문","doc_date":"2026-04-22","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":5.0,"speed_score":4.0,"handwritten_note":"OCR 결과 확인 필요","confidence":0.8244,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0040","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_040_S-0040.jpg","category":"만족도설문","doc_date":"2026-05-07","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":5.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9844,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0053","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_053_S-0053.jpg","category":"만족도설문","doc_date":"2026-04-26","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":5.0,"handwritten_note":"보고서 자동화 유용","confidence":0.9067,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0079","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_079_R-0079.jpg","category":"도서자료","doc_date":"2026-06-12","store_or_dept":"스마트오피스","total_amount":140250.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.8289,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0060","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_060_S-0060.jpg","category":"만족도설문","doc_date":"2026-05-11","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":3.0,"speed_score":5.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9833,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0090","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_090_R-0090.jpg","category":"도서자료","doc_date":"2026-03-22","store_or_dept":"업무자동화카페","total_amount":187000.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9867,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0051","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_051_R-0051.jpg","category":"인쇄제본","doc_date":"2026-03-22","store_or_dept":"스마트오피스","total_amount":128700.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.985,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0055","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_055_S-0055.jpg","category":"만족도설문","doc_date":"2026-07-09","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":2.0,"speed_score":5.0,"handwritten_note":"속도 개선 필요","confidence":0.987,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0080","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_080_S-0080.jpg","category":"만족도설문","doc_date":"2026-05-10","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":3.0,"speed_score":3.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.9892,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0110","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_110_S-0110.jpg","category":"만족도설문","doc_date":"2026-03-06","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":3.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9898,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0014","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_014_R-0014.jpg","category":"사무용품","doc_date":"2026-03-14","store_or_dept":"디지털스캔샵","total_amount":147400.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9926,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0032","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_032_R-0032.jpg","category":"교육운영","doc_date":"2026-05-24","store_or_dept":"그린오피스","total_amount":315150.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9847,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0001","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_001_S-0001.jpg","category":"만족도설문","doc_date":"2026-03-10","store_or_dept":"영업팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":1.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9852,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0002","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_002_S-0002.jpg","category":"만족도설문","doc_date":"2026-06-29","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":5.0,"speed_score":4.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.9853,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0108","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_108_S-0108.jpg","category":"만족도설문","doc_date":"2026-05-25","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":3.0,"handwritten_note":"차트 설명이 필요함","confidence":0.8315,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0092","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_092_R-0092.jpg","category":"인쇄제본","doc_date":"2026-05-09","store_or_dept":"데이터랩서점","total_amount":281050.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.989,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0083","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_083_R-0083.jpg","category":"사무용품","doc_date":"2026-03-04","store_or_dept":"AI세미나센터","total_amount":230450.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.9909,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0110","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_110_R-0110.jpg","category":"도서자료","doc_date":"2026-06-21","store_or_dept":"스마트오피스","total_amount":48950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.8259,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0065","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_065_R-0065.jpg","category":"교육운영","doc_date":"2026-03-14","store_or_dept":"테크문구","total_amount":334400.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.896,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0090","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_090_S-0090.jpg","category":"만족도설문","doc_date":"2026-06-16","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":4.0,"handwritten_note":"모바일 화면 개선","confidence":0.9884,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0017","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_017_R-0017.jpg","category":"사무용품","doc_date":"2026-05-04","store_or_dept":"서울프린트","total_amount":111650.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9842,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0019","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_019_S-0019.jpg","category":"만족도설문","doc_date":"2026-04-24","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":5.0,"speed_score":2.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9079,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0039","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_039_S-0039.jpg","category":"만족도설문","doc_date":"2026-06-09","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":5.0,"speed_score":2.0,"handwritten_note":"모바일 화면 개선","confidence":0.8333,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0102","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_102_S-0102.jpg","category":"만족도설문","doc_date":"2026-05-11","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":5.0,"speed_score":5.0,"handwritten_note":"OCR 결과 확인 필요","confidence":0.8413,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0031","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_031_R-0031.jpg","category":"도서자료","doc_date":"2026-04-25","store_or_dept":"모두카페","total_amount":19800.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.9841,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0036","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_036_R-0036.jpg","category":"도서자료","doc_date":"2026-04-19","store_or_dept":"클라우드문구","total_amount":147400.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.9894,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0082","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_082_R-0082.jpg","category":"교육운영","doc_date":"2026-05-27","store_or_dept":"클라우드문구","total_amount":188100.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9923,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0015","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_015_R-0015.jpg","category":"인쇄제본","doc_date":"2026-03-16","store_or_dept":"클라우드문구","total_amount":243100.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9049,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0113","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_113_R-0113.jpg","category":"사무용품","doc_date":"2026-05-25","store_or_dept":"스마트오피스","total_amount":146300.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9921,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0015","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_015_S-0015.jpg","category":"만족도설문","doc_date":"2026-04-27","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":3.0,"handwritten_note":"입력 절차가 간단함","confidence":0.8971,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0050","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_050_S-0050.jpg","category":"만족도설문","doc_date":"2026-04-28","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":2.0,"speed_score":2.0,"handwritten_note":"이미지 업로드 편리","confidence":0.7969,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"S-0029","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_029_S-0029.jpg","category":"만족도설문","doc_date":"2026-05-23","store_or_dept":"영업팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":3.0,"handwritten_note":"보고서 자동화 유용","confidence":0.9195,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0070","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_070_S-0070.jpg","category":"만족도설문","doc_date":"2026-06-21","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":4.0,"speed_score":3.0,"handwritten_note":"보고서 자동화 유용","confidence":0.983,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0021","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_021_S-0021.jpg","category":"만족도설문","doc_date":"2026-05-10","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":1.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9904,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0080","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_080_R-0080.jpg","category":"도서자료","doc_date":"2026-04-22","store_or_dept":"그린오피스","total_amount":91300.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9881,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0038","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_038_S-0038.jpg","category":"만족도설문","doc_date":"2026-04-20","store_or_dept":"영업팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":2.0,"speed_score":5.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9852,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0029","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_029_R-0029.jpg","category":"인쇄제본","doc_date":"2026-05-18","store_or_dept":"데이터랩서점","total_amount":183150.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9894,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0054","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_054_R-0054.jpg","category":"클라우드서비스","doc_date":"2026-06-15","store_or_dept":"스마트오피스","total_amount":160050.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9882,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0002","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_002_R-0002.jpg","category":"교육운영","doc_date":"2026-07-02","store_or_dept":"스마트오피스","total_amount":193600.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.7818,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"R-0034","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_034_R-0034.jpg","category":"인쇄제본","doc_date":"2026-04-13","store_or_dept":"스마트오피스","total_amount":255750.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9851,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0020","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_020_R-0020.jpg","category":"도서자료","doc_date":"2026-05-10","store_or_dept":"그린오피스","total_amount":117150.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.9849,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0040","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_040_R-0040.jpg","category":"사무용품","doc_date":"2026-04-24","store_or_dept":"서울프린트","total_amount":123200.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.991,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0037","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_037_R-0037.jpg","category":"회의비","doc_date":"2026-04-03","store_or_dept":"그린오피스","total_amount":94050.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9872,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0008","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_008_R-0008.jpg","category":"사무용품","doc_date":"2026-04-09","store_or_dept":"스마트오피스","total_amount":195250.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.9921,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0033","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_033_R-0033.jpg","category":"클라우드서비스","doc_date":"2026-04-19","store_or_dept":"테크문구","total_amount":97900.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.988,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0102","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_102_R-0102.jpg","category":"클라우드서비스","doc_date":"2026-03-01","store_or_dept":"서울프린트","total_amount":193050.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9913,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0118","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_118_S-0118.jpg","category":"만족도설문","doc_date":"2026-04-09","store_or_dept":"영업팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":3.0,"handwritten_note":"모바일 화면 개선","confidence":0.983,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0023","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_023_R-0023.jpg","category":"인쇄제본","doc_date":"2026-04-30","store_or_dept":"디지털스캔샵","total_amount":153450.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.8341,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0039","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_039_R-0039.jpg","category":"인쇄제본","doc_date":"2026-04-10","store_or_dept":"데이터랩서점","total_amount":161700.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9874,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0034","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_034_S-0034.jpg","category":"만족도설문","doc_date":"2026-04-29","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":4.0,"speed_score":4.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.9848,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0028","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_028_R-0028.jpg","category":"회의비","doc_date":"2026-05-12","store_or_dept":"모두카페","total_amount":200200.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9872,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0059","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_059_R-0059.jpg","category":"회의비","doc_date":"2026-07-05","store_or_dept":"업무자동화카페","total_amount":94050.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9855,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0120","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_120_R-0120.jpg","category":"도서자료","doc_date":"2026-07-03","store_or_dept":"데이터랩서점","total_amount":274450.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9849,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0098","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_098_S-0098.jpg","category":"만족도설문","doc_date":"2026-04-20","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":2.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.9838,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0100","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_100_S-0100.jpg","category":"만족도설문","doc_date":"2026-03-27","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":3.0,"speed_score":5.0,"handwritten_note":"보고서 자동화 유용","confidence":0.9919,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0030","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_030_S-0030.jpg","category":"만족도설문","doc_date":"2026-05-19","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":1.0,"handwritten_note":"OCR 결과 확인 필요","confidence":0.8322,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0114","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_114_R-0114.jpg","category":"도서자료","doc_date":"2026-04-21","store_or_dept":"업무자동화카페","total_amount":171600.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9887,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0066","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_066_S-0066.jpg","category":"만족도설문","doc_date":"2026-05-29","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":1.0,"handwritten_note":"속도 개선 필요","confidence":0.9924,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0032","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_032_S-0032.jpg","category":"만족도설문","doc_date":"2026-04-03","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":3.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9835,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0022","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_022_S-0022.jpg","category":"만족도설문","doc_date":"2026-06-17","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":2.0,"speed_score":4.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.9196,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0074","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_074_S-0074.jpg","category":"만족도설문","doc_date":"2026-03-26","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":4.0,"speed_score":5.0,"handwritten_note":"속도 개선 필요","confidence":0.912,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0058","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_058_S-0058.jpg","category":"만족도설문","doc_date":"2026-05-25","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":1.0,"handwritten_note":"속도 개선 필요","confidence":0.9094,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0118","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_118_R-0118.jpg","category":"도서자료","doc_date":"2026-05-31","store_or_dept":"클라우드문구","total_amount":93500.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.8452,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0007","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_007_R-0007.jpg","category":"회의비","doc_date":"2026-05-24","store_or_dept":"데이터랩서점","total_amount":119350.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9868,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0083","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_083_S-0083.jpg","category":"만족도설문","doc_date":"2026-05-27","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":2.0,"handwritten_note":"속도 개선 필요","confidence":0.9923,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0072","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_072_S-0072.jpg","category":"만족도설문","doc_date":"2026-03-13","store_or_dept":"영업팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":4.0,"speed_score":4.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9917,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0006","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_006_R-0006.jpg","category":"클라우드서비스","doc_date":"2026-06-27","store_or_dept":"업무자동화카페","total_amount":127050.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9921,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0120","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_120_S-0120.jpg","category":"만족도설문","doc_date":"2026-05-19","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":3.0,"speed_score":3.0,"handwritten_note":"모바일 화면 개선","confidence":0.9913,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0067","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_067_S-0067.jpg","category":"만족도설문","doc_date":"2026-07-02","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":4.0,"speed_score":5.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.7763,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"R-0077","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_077_R-0077.jpg","category":"사무용품","doc_date":"2026-04-04","store_or_dept":"업무자동화카페","total_amount":63800.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9866,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0021","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_021_R-0021.jpg","category":"인쇄제본","doc_date":"2026-04-04","store_or_dept":"데이터랩서점","total_amount":20350.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.9852,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0023","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_023_S-0023.jpg","category":"만족도설문","doc_date":"2026-05-23","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":2.0,"speed_score":5.0,"handwritten_note":"보고서 자동화 유용","confidence":0.8437,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0059","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_059_S-0059.jpg","category":"만족도설문","doc_date":"2026-04-19","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":4.0,"speed_score":1.0,"handwritten_note":"OCR 결과 확인 필요","confidence":0.9844,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0010","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_010_S-0010.jpg","category":"만족도설문","doc_date":"2026-03-12","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":4.0,"handwritten_note":"속도 개선 필요","confidence":0.9909,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0025","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_025_S-0025.jpg","category":"만족도설문","doc_date":"2026-06-27","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":4.0,"speed_score":2.0,"handwritten_note":"차트 설명이 필요함","confidence":0.9842,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0087","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_087_S-0087.jpg","category":"만족도설문","doc_date":"2026-03-29","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":2.0,"handwritten_note":"차트 설명이 필요함","confidence":0.9886,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0112","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_112_S-0112.jpg","category":"만족도설문","doc_date":"2026-06-28","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":3.0,"handwritten_note":"속도 개선 필요","confidence":0.9858,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0004","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_004_R-0004.jpg","category":"회의비","doc_date":"2026-06-14","store_or_dept":"서울프린트","total_amount":206250.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.8368,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0084","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_084_S-0084.jpg","category":"만족도설문","doc_date":"2026-03-24","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":5.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9083,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0043","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_043_R-0043.jpg","category":"클라우드서비스","doc_date":"2026-04-29","store_or_dept":"테크문구","total_amount":166650.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.9164,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0075","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_075_R-0075.jpg","category":"사무용품","doc_date":"2026-05-09","store_or_dept":"서울프린트","total_amount":112750.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.8396,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0042","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_042_S-0042.jpg","category":"만족도설문","doc_date":"2026-05-10","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":4.0,"handwritten_note":"보고서 자동화 유용","confidence":0.986,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0013","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_013_R-0013.jpg","category":"교육운영","doc_date":"2026-05-24","store_or_dept":"클라우드문구","total_amount":126500.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9858,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0071","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_071_S-0071.jpg","category":"만족도설문","doc_date":"2026-07-05","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":2.0,"handwritten_note":"확인필요","confidence":0.9192,"record_status":"결측치보완됨","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":true,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0114","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_114_S-0114.jpg","category":"만족도설문","doc_date":"2026-03-21","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":4.0,"handwritten_note":"속도 개선 필요","confidence":0.9885,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0049","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_049_S-0049.jpg","category":"만족도설문","doc_date":"2026-06-26","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":4.0,"speed_score":1.0,"handwritten_note":"차트 설명이 필요함","confidence":0.9923,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0049","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_049_R-0049.jpg","category":"클라우드서비스","doc_date":"2026-03-28","store_or_dept":"테크문구","total_amount":115500.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9921,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0076","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_076_S-0076.jpg","category":"만족도설문","doc_date":"2026-05-06","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":5.0,"speed_score":3.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.991,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0095","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_095_R-0095.jpg","category":"회의비","doc_date":"2026-03-08","store_or_dept":"스마트오피스","total_amount":125950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.9918,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0016","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_016_R-0016.jpg","category":"회의비","doc_date":"2026-07-05","store_or_dept":"모두카페","total_amount":79750.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9836,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0006","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_006_S-0006.jpg","category":"만족도설문","doc_date":"2026-06-09","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":5.0,"handwritten_note":"보고서 자동화 유용","confidence":0.909,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0061","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_061_R-0061.jpg","category":"사무용품","doc_date":"2026-06-04","store_or_dept":"데이터랩서점","total_amount":255200.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.9836,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0035","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_035_R-0035.jpg","category":"클라우드서비스","doc_date":"2026-04-12","store_or_dept":"클라우드문구","total_amount":132000.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.9896,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0085","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_085_S-0085.jpg","category":"만족도설문","doc_date":"2026-05-24","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":3.0,"speed_score":1.0,"handwritten_note":"속도 개선 필요","confidence":0.7822,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"R-0084","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_084_R-0084.jpg","category":"인쇄제본","doc_date":"2026-05-26","store_or_dept":"서울프린트","total_amount":134200.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.986,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0103","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_103_S-0103.jpg","category":"만족도설문","doc_date":"2026-05-31","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":5.0,"speed_score":3.0,"handwritten_note":"OCR 결과 확인 필요","confidence":0.9858,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0065","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_065_S-0065.jpg","category":"만족도설문","doc_date":"2026-06-05","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":3.0,"speed_score":2.0,"handwritten_note":"차트 설명이 필요함","confidence":0.9051,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0073","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_073_S-0073.jpg","category":"만족도설문","doc_date":"2026-06-08","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":2.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.9855,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0014","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_014_S-0014.jpg","category":"만족도설문","doc_date":"2026-04-24","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":3.0,"handwritten_note":"OCR 결과 확인 필요","confidence":0.9876,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0048","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_048_S-0048.jpg","category":"만족도설문","doc_date":"2026-06-26","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":5.0,"speed_score":1.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9864,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0085","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_085_R-0085.jpg","category":"클라우드서비스","doc_date":"2026-07-01","store_or_dept":"스마트오피스","total_amount":219450.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9878,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0001","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_001_R-0001.jpg","category":"교육운영","doc_date":"2026-05-10","store_or_dept":"모두카페","total_amount":114950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.795,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"R-0096","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_096_R-0096.jpg","category":"교육운영","doc_date":"2026-04-14","store_or_dept":"테크문구","total_amount":137500.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9866,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0100","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_100_R-0100.jpg","category":"도서자료","doc_date":"2026-04-20","store_or_dept":"클라우드문구","total_amount":83050.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.911,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0077","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_077_S-0077.jpg","category":"만족도설문","doc_date":"2026-05-08","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":5.0,"speed_score":1.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.9908,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0079","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_079_S-0079.jpg","category":"만족도설문","doc_date":"2026-06-28","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":3.0,"speed_score":3.0,"handwritten_note":"차트 설명이 필요함","confidence":0.9871,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0047","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_047_R-0047.jpg","category":"클라우드서비스","doc_date":"2026-06-03","store_or_dept":"데이터랩서점","total_amount":73150.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9179,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0009","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_009_R-0009.jpg","category":"회의비","doc_date":"2026-03-04","store_or_dept":"데이터랩서점","total_amount":180950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.9906,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0038","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_038_R-0038.jpg","category":"회의비","doc_date":"2026-04-01","store_or_dept":"데이터랩서점","total_amount":123750.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.989,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0035","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_035_S-0035.jpg","category":"만족도설문","doc_date":"2026-05-06","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":5.0,"speed_score":1.0,"handwritten_note":"차트 설명이 필요함","confidence":0.9831,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0076","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_076_R-0076.jpg","category":"회의비","doc_date":"2026-04-15","store_or_dept":"업무자동화카페","total_amount":122100.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9887,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0075","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_075_S-0075.jpg","category":"만족도설문","doc_date":"2026-05-12","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":3.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.9907,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0003","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_003_R-0003.jpg","category":"교육운영","doc_date":"2026-04-28","store_or_dept":"클라우드문구","total_amount":43450.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9831,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0026","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_026_S-0026.jpg","category":"만족도설문","doc_date":"2026-03-27","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":5.0,"speed_score":1.0,"handwritten_note":"모바일 화면 개선","confidence":0.99,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0074","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_074_R-0074.jpg","category":"회의비","doc_date":"2026-04-02","store_or_dept":"테크문구","total_amount":150150.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9182,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0067","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_067_R-0067.jpg","category":"인쇄제본","doc_date":"2026-05-02","store_or_dept":"서울프린트","total_amount":145200.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.9893,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0018","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_018_R-0018.jpg","category":"클라우드서비스","doc_date":"2026-04-25","store_or_dept":"스마트오피스","total_amount":183700.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.9091,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0081","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_081_S-0081.jpg","category":"만족도설문","doc_date":"2026-06-26","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":3.0,"speed_score":4.0,"handwritten_note":"속도 개선 필요","confidence":0.9204,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0061","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_061_S-0061.jpg","category":"만족도설문","doc_date":"2026-04-07","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":5.0,"speed_score":4.0,"handwritten_note":"속도 개선 필요","confidence":0.9849,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0046","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_046_R-0046.jpg","category":"사무용품","doc_date":"2026-05-13","store_or_dept":"디지털스캔샵","total_amount":162250.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9926,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0030","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_030_R-0030.jpg","category":"사무용품","doc_date":"2026-06-25","store_or_dept":"디지털스캔샵","total_amount":194700.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.9923,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0093","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_093_S-0093.jpg","category":"만족도설문","doc_date":"2026-04-29","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":2.0,"speed_score":3.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9911,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0016","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_016_S-0016.jpg","category":"만족도설문","doc_date":"2026-04-07","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":3.0,"speed_score":5.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9917,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0005","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_005_S-0005.jpg","category":"만족도설문","doc_date":"2026-05-19","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":5.0,"handwritten_note":"속도 개선 필요","confidence":0.9868,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0012","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_012_R-0012.jpg","category":"도서자료","doc_date":"2026-03-17","store_or_dept":"디지털스캔샵","total_amount":147950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.984,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0051","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_051_S-0051.jpg","category":"만족도설문","doc_date":"2026-06-01","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":4.0,"speed_score":1.0,"handwritten_note":"이미지 업로드 편리","confidence":0.8319,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0003","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_003_S-0003.jpg","category":"만족도설문","doc_date":"2026-03-20","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":4.0,"handwritten_note":"모바일 화면 개선","confidence":0.9886,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0019","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_019_R-0019.jpg","category":"회의비","doc_date":"2026-05-15","store_or_dept":"테크문구","total_amount":38500.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.9837,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0028","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_028_S-0028.jpg","category":"만족도설문","doc_date":"2026-05-21","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":2.0,"speed_score":2.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9882,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0025","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_025_R-0025.jpg","category":"교육운영","doc_date":"2026-05-03","store_or_dept":"AI세미나센터","total_amount":207350.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9914,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0069","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_069_S-0069.jpg","category":"만족도설문","doc_date":"2026-05-26","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":4.0,"speed_score":2.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.914,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0063","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_063_S-0063.jpg","category":"만족도설문","doc_date":"2026-04-10","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":4.0,"speed_score":4.0,"handwritten_note":"차트 설명이 필요함","confidence":0.7934,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"S-0101","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_101_S-0101.jpg","category":"만족도설문","doc_date":"2026-05-28","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":5.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9103,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0104","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_104_R-0104.jpg","category":"사무용품","doc_date":"2026-04-16","store_or_dept":"스마트오피스","total_amount":271700.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9872,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0091","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_091_S-0091.jpg","category":"만족도설문","doc_date":"2026-06-11","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":2.0,"speed_score":4.0,"handwritten_note":"보고서 자동화 유용","confidence":0.9875,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0116","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_116_R-0116.jpg","category":"클라우드서비스","doc_date":"2026-03-02","store_or_dept":"디지털스캔샵","total_amount":174350.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9153,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0088","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_088_R-0088.jpg","category":"교육운영","doc_date":"2026-05-28","store_or_dept":"테크문구","total_amount":183150.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9925,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0041","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_041_S-0041.jpg","category":"만족도설문","doc_date":"2026-03-22","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":1.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.9897,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0071","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_071_R-0071.jpg","category":"클라우드서비스","doc_date":"2026-06-24","store_or_dept":"테크문구","total_amount":211200.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"팀 회의 사용","confidence":0.8514,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0022","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_022_R-0022.jpg","category":"도서자료","doc_date":"2026-05-18","store_or_dept":"AI세미나센터","total_amount":161150.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.9831,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0017","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_017_S-0017.jpg","category":"만족도설문","doc_date":"2026-03-06","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":2.0,"speed_score":5.0,"handwritten_note":"차트 설명이 필요함","confidence":0.8998,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0050","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_050_R-0050.jpg","category":"회의비","doc_date":"2026-03-29","store_or_dept":"데이터랩서점","total_amount":189750.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"대시보드 검토","confidence":0.9839,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0004","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_004_S-0004.jpg","category":"만족도설문","doc_date":"2026-06-07","store_or_dept":"영업팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":4.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.9847,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0116","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_116_S-0116.jpg","category":"만족도설문","doc_date":"2026-06-16","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":4.0,"speed_score":1.0,"handwritten_note":"OCR 결과 확인 필요","confidence":0.7791,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":true},{"record_id":"R-0042","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_042_R-0042.jpg","category":"교육운영","doc_date":"2026-06-13","store_or_dept":"테크문구","total_amount":168850.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.9905,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0119","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_119_S-0119.jpg","category":"만족도설문","doc_date":"2026-07-09","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":5.0,"speed_score":2.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.9885,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0091","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_091_R-0091.jpg","category":"도서자료","doc_date":"2026-05-17","store_or_dept":"서울프린트","total_amount":121000.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.829,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0108","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_108_R-0108.jpg","category":"클라우드서비스","doc_date":"2026-06-09","store_or_dept":"디지털스캔샵","total_amount":253000.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9068,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0094","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_094_S-0094.jpg","category":"만족도설문","doc_date":"2026-07-02","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":5.0,"speed_score":4.0,"handwritten_note":"대시보드가 보기 쉬움","confidence":0.9849,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0012","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_012_S-0012.jpg","category":"만족도설문","doc_date":"2026-05-12","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":2.0,"speed_score":1.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9835,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0045","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_045_R-0045.jpg","category":"회의비","doc_date":"2026-05-30","store_or_dept":"모두카페","total_amount":229900.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"교육자료 준비","confidence":0.8288,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0018","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_018_S-0018.jpg","category":"만족도설문","doc_date":"2026-07-07","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":5.0,"speed_score":5.0,"handwritten_note":"차트 설명이 필요함","confidence":0.9844,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0043","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_043_S-0043.jpg","category":"만족도설문","doc_date":"2026-03-20","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":4.0,"speed_score":3.0,"handwritten_note":"이미지 업로드 편리","confidence":0.9047,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0089","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_089_R-0089.jpg","category":"사무용품","doc_date":"2026-03-02","store_or_dept":"그린오피스","total_amount":228800.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.9918,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0054","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_054_S-0054.jpg","category":"만족도설문","doc_date":"2026-04-30","store_or_dept":"마케팅팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":3.0,"speed_score":2.0,"handwritten_note":"데이터 보정 기능 좋음","confidence":0.985,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0089","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_089_S-0089.jpg","category":"만족도설문","doc_date":"2026-04-02","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":4.0,"speed_score":2.0,"handwritten_note":"보고서 자동화 유용","confidence":0.8991,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0107","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_107_S-0107.jpg","category":"만족도설문","doc_date":"2026-07-06","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":4.0,"speed_score":5.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.8524,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0009","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_009_S-0009.jpg","category":"만족도설문","doc_date":"2026-03-07","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":3.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9908,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0008","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_008_S-0008.jpg","category":"만족도설문","doc_date":"2026-04-03","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":3.0,"usability_score":5.0,"speed_score":5.0,"handwritten_note":"입력 절차가 간단함","confidence":0.9878,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0078","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_078_S-0078.jpg","category":"만족도설문","doc_date":"2026-04-30","store_or_dept":"영업팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":2.0,"speed_score":5.0,"handwritten_note":"이미지 업로드 편리","confidence":0.8483,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0068","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_068_R-0068.jpg","category":"클라우드서비스","doc_date":"2026-06-19","store_or_dept":"그린오피스","total_amount":223300.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9905,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0064","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_064_R-0064.jpg","category":"클라우드서비스","doc_date":"2026-05-31","store_or_dept":"서울프린트","total_amount":125950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9913,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0099","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_099_R-0099.jpg","category":"교육운영","doc_date":"2026-04-06","store_or_dept":"스마트오피스","total_amount":77550.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.9904,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0094","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_094_R-0094.jpg","category":"도서자료","doc_date":"2026-06-12","store_or_dept":"디지털스캔샵","total_amount":209000.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.8458,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"S-0031","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_031_S-0031.jpg","category":"만족도설문","doc_date":"2026-03-06","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":4.0,"speed_score":2.0,"handwritten_note":"모바일 화면 개선","confidence":0.9906,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0068","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_068_S-0068.jpg","category":"만족도설문","doc_date":"2026-03-09","store_or_dept":"운영팀","total_amount":0.0,"satisfaction_score":5.0,"usability_score":3.0,"speed_score":5.0,"handwritten_note":"메뉴 구성이 좋음","confidence":0.9851,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0088","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_088_S-0088.jpg","category":"만족도설문","doc_date":"2026-03-14","store_or_dept":"기획팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":2.0,"speed_score":3.0,"handwritten_note":"보고서 자동화 유용","confidence":0.8957,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"S-0046","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_046_S-0046.jpg","category":"만족도설문","doc_date":"2026-06-29","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":5.0,"speed_score":4.0,"handwritten_note":"차트 설명이 필요함","confidence":0.9895,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0047","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_047_S-0047.jpg","category":"만족도설문","doc_date":"2026-03-10","store_or_dept":"데이터팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":2.0,"speed_score":1.0,"handwritten_note":"모바일 화면 개선","confidence":0.9868,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0011","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_011_S-0011.jpg","category":"만족도설문","doc_date":"2026-07-01","store_or_dept":"교육팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":4.0,"speed_score":5.0,"handwritten_note":"OCR 결과 확인 필요","confidence":0.9849,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0105","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_105_S-0105.jpg","category":"만족도설문","doc_date":"2026-04-08","store_or_dept":"영업팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":4.0,"speed_score":4.0,"handwritten_note":"보고서 자동화 유용","confidence":0.9875,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0007","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_007_S-0007.jpg","category":"만족도설문","doc_date":"2026-03-31","store_or_dept":"인사팀","total_amount":0.0,"satisfaction_score":2.0,"usability_score":5.0,"speed_score":5.0,"handwritten_note":"속도 개선 필요","confidence":0.9143,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0081","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_081_R-0081.jpg","category":"회의비","doc_date":"2026-07-09","store_or_dept":"모두카페","total_amount":347050.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"운영비 처리","confidence":0.9116,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0109","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_109_R-0109.jpg","category":"사무용품","doc_date":"2026-03-16","store_or_dept":"스마트오피스","total_amount":178200.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"실습 준비용","confidence":0.894,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":true,"is_low_resolution":false},{"record_id":"R-0103","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_103_R-0103.jpg","category":"교육운영","doc_date":"2026-04-29","store_or_dept":"서울프린트","total_amount":165000.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"현장 실습비","confidence":0.8303,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true},{"record_id":"R-0073","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_073_R-0073.jpg","category":"교육운영","doc_date":"2026-04-10","store_or_dept":"테크문구","total_amount":61600.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"프로젝트 자료","confidence":0.9832,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"R-0060","document_type":"receipt","image_filename":"data\/input_images\/receipts\/receipt_060_R-0060.jpg","category":"교육운영","doc_date":"2026-06-30","store_or_dept":"테크문구","total_amount":147950.0,"satisfaction_score":null,"usability_score":null,"speed_score":null,"handwritten_note":"OCR 테스트용","confidence":0.9909,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":false},{"record_id":"S-0113","document_type":"survey","image_filename":"data\/input_images\/surveys\/survey_113_S-0113.jpg","category":"만족도설문","doc_date":"2026-05-26","store_or_dept":"재무팀","total_amount":0.0,"satisfaction_score":4.0,"usability_score":2.0,"speed_score":2.0,"handwritten_note":"입력 절차가 간단함","confidence":0.8434,"record_status":"정상추출","date_imputed":false,"amount_imputed":false,"score_imputed":false,"note_imputed":false,"has_noise":false,"is_low_resolution":true}];
+    </script>
+
+    <script>
+        lucide.createIcons();
+        let currentData = [...rawDataset];
+
+        function populateDeptFilter() {
+            const docType = document.getElementById('filter-doc-type').value;
+            const deptSelect = document.getElementById('filter-dept');
+            deptSelect.innerHTML = '<option value="ALL">전체 부서 및 상호</option>';
+
+            const depts = new Set();
+            rawDataset.forEach(d => {
+                if (docType === 'ALL' || d.document_type === docType) {
+                    if (d.store_or_dept) depts.add(d.store_or_dept);
+                }
+            });
+
+            Array.from(depts).sort().forEach(dept => {
+                const opt = document.createElement('option');
+                opt.value = dept;
+                opt.textContent = dept;
+                deptSelect.appendChild(opt);
+            });
+        }
+
+        function applyFilters() {
+            const docType = document.getElementById('filter-doc-type').value;
+            const dept = document.getElementById('filter-dept').value;
+            const status = document.getElementById('filter-status').value;
+            const quality = document.getElementById('filter-quality').value;
+            const keyword = document.getElementById('table-search-input').value.trim().toLowerCase();
+
+            currentData = rawDataset.filter(item => {
+                if (docType !== 'ALL' && item.document_type !== docType) return false;
+                if (dept !== 'ALL' && item.store_or_dept !== dept) return false;
+                if (status !== 'ALL' && item.record_status !== status) return false;
+                
+                if (quality === 'CLEAN' && (item.has_noise || item.is_low_resolution)) return false;
+                if (quality === 'NOISE' && !item.has_noise) return false;
+                if (quality === 'LOWRES' && !item.is_low_resolution) return false;
+
+                if (keyword) {
+                    const matchId = String(item.record_id || '').toLowerCase().includes(keyword);
+                    const matchOrg = String(item.store_or_dept || '').toLowerCase().includes(keyword);
+                    const matchNote = String(item.handwritten_note || '').toLowerCase().includes(keyword);
+                    const matchCat = String(item.category || '').toLowerCase().includes(keyword);
+                    if (!matchId && !matchOrg && !matchNote && !matchCat) return false;
+                }
+
+                return true;
+            });
+
+            updateKPIs();
+            renderCharts();
+            renderTable();
+        }
+
+        function updateKPIs() {
+            const total = currentData.length;
+            const normal = currentData.filter(d => d.record_status === '정상추출').length;
+            const imputed = currentData.filter(d => d.record_status !== '정상추출').length;
+            const rate = total > 0 ? ((normal / total) * 100).toFixed(1) : '0.0';
+            
+            const confSum = currentData.reduce((acc, d) => acc + (d.confidence || 0), 0);
+            const avgConf = total > 0 ? (confSum / total).toFixed(3) : '0.000';
+
+            const receipts = currentData.filter(d => d.document_type === 'receipt');
+            const surveys = currentData.filter(d => d.document_type === 'survey');
+
+            const totalExpense = receipts.reduce((acc, d) => acc + (d.total_amount || 0), 0);
+            const satSum = surveys.reduce((acc, d) => acc + (d.satisfaction_score || 0), 0);
+            const avgSat = surveys.length > 0 ? (satSum / surveys.length).toFixed(2) : '0.00';
+
+            document.getElementById('kpi-total-docs').innerHTML = total.toLocaleString() + ' <span style="font-size:1.1rem; color:var(--slate-500);">건</span>';
+            document.getElementById('kpi-sub-docs').textContent = '영수증 ' + receipts.length + ' / 설문 ' + surveys.length;
+            
+            document.getElementById('kpi-ocr-success').innerHTML = rate + ' <span style="font-size:1.1rem; color:var(--slate-500);">%</span>';
+            document.getElementById('kpi-sub-conf').textContent = '평균 신뢰도 ' + avgConf;
+
+            document.getElementById('kpi-imputed-cnt').innerHTML = imputed.toLocaleString() + ' <span style="font-size:1.1rem; color:var(--slate-500);">건</span>';
+
+            const docType = document.getElementById('filter-doc-type').value;
+            if (docType === 'survey') {
+                document.getElementById('kpi-fourth-title').textContent = '⭐ 설문 평균 만족도';
+                document.getElementById('kpi-fourth-val').textContent = avgSat + ' / 5.0';
+                document.getElementById('kpi-fourth-sub').textContent = '응답 건수: ' + surveys.length + '건';
+            } else if (docType === 'receipt') {
+                document.getElementById('kpi-fourth-title').textContent = '💳 영수증 총 지출액';
+                document.getElementById('kpi-fourth-val').textContent = '₩' + totalExpense.toLocaleString();
+                document.getElementById('kpi-fourth-sub').textContent = '지출 건수: ' + receipts.length + '건';
+            } else {
+                document.getElementById('kpi-fourth-title').textContent = '💳 총 지출액 & 만족도';
+                document.getElementById('kpi-fourth-val').textContent = '₩' + totalExpense.toLocaleString();
+                document.getElementById('kpi-fourth-sub').textContent = '평균 만족도 ' + avgSat + '점';
+            }
+        }
+
+        function renderCharts() {
+            // 1. 도넛 차트
+            const catMap = {};
+            rawDataset.filter(d => d.document_type === 'receipt').forEach(d => {
+                catMap[d.category] = (catMap[d.category] || 0) + (d.total_amount || 0);
+            });
+            const donutLabels = Object.keys(catMap);
+            const donutValues = Object.values(catMap);
+
+            Plotly.newPlot('chart-receipt-donut', [{
+                values: donutValues,
+                labels: donutLabels,
+                type: 'pie',
+                hole: 0.48,
+                marker: { colors: ['#1B365D', '#00A896', '#028090', '#457B9D', '#A3BFD9', '#E63946', '#2A9D8F'] },
+                textinfo: 'percent+label',
+                hoverinfo: 'label+value+percent'
+            }], {
+                margin: { t: 10, b: 10, l: 10, r: 10 },
+                showlegend: true,
+                legend: { orientation: 'h', y: -0.2, x: 0.5, xanchor: 'center' }
+            }, { responsive: true, displayModeBar: false });
+
+            // 2. 바 차트
+            const deptSatMap = {};
+            const deptCntMap = {};
+            rawDataset.filter(d => d.document_type === 'survey').forEach(d => {
+                if (d.store_or_dept && d.satisfaction_score) {
+                    deptSatMap[d.store_or_dept] = (deptSatMap[d.store_or_dept] || 0) + d.satisfaction_score;
+                    deptCntMap[d.store_or_dept] = (deptCntMap[d.store_or_dept] || 0) + 1;
+                }
+            });
+            const barDepts = Object.keys(deptSatMap);
+            const barScores = barDepts.map(k => (deptSatMap[k] / deptCntMap[k]).toFixed(2));
+
+            Plotly.newPlot('chart-survey-bar', [{
+                x: barScores,
+                y: barDepts,
+                type: 'bar',
+                orientation: 'h',
+                marker: { color: '#00A896' },
+                text: barScores.map(s => s + '점'),
+                textposition: 'auto'
+            }], {
+                xaxis: { range: [0, 5.5], title: '평균 만족도 (1~5점)' },
+                margin: { t: 10, b: 30, l: 80, r: 20 },
+            }, { responsive: true, displayModeBar: false });
+
+            // 3. 환경 비교
+            Plotly.newPlot('chart-env-compare', [
+                {
+                    x: ['일반 고해상도', '노이즈 오염', '저해상도/흐림'],
+                    y: [100.0, 100.0, 100.0],
+                    name: '직접 성공률 (%)',
+                    type: 'bar',
+                    marker: { color: '#1B365D' }
+                },
+                {
+                    x: ['일반 고해상도', '노이즈 오염', '저해상도/흐림'],
+                    y: [98.8, 88.6, 82.4],
+                    name: '평균 Confidence (환산 %)',
+                    type: 'bar',
+                    marker: { color: '#00A896' }
+                }
+            ], {
+                barmode: 'group',
+                yaxis: { range: [0, 115] },
+                margin: { t: 10, b: 20, l: 30, r: 10 },
+                legend: { orientation: 'h', y: 1.1, x: 1, xanchor: 'right' }
+            }, { responsive: true, displayModeBar: false });
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+
+            const limitVal = document.getElementById('table-limit-select').value;
+            const sliceCount = limitVal === 'ALL' ? currentData.length : parseInt(limitVal, 10);
+            const displayRows = currentData.slice(0, sliceCount);
+
+            displayRows.forEach(row => {
+                const tr = document.createElement('tr');
+                const isNormal = row.record_status === '정상추출';
+                const statusHtml = '<span class="status-tag ' + (isNormal ? 'status-normal' : 'status-imputed') + '">' + row.record_status + '</span>';
+                
+                const valCol = row.document_type === 'receipt' 
+                    ? '₩' + (row.total_amount || 0).toLocaleString()
+                    : (row.satisfaction_score ? row.satisfaction_score + '점' : '-');
+
+                tr.innerHTML = `
+                    <td><strong>${row.record_id}</strong></td>
+                    <td>${row.document_type}</td>
+                    <td>${row.store_or_dept || '-'}</td>
+                    <td>${row.category || '-'}</td>
+                    <td>${String(row.doc_date || '').slice(0, 10)}</td>
+                    <td>${valCol}</td>
+                    <td>${row.handwritten_note || '-'}</td>
+                    <td>${(row.confidence || 0).toFixed(4)}</td>
+                    <td>${statusHtml}</td>
+                    <td><button class="btn btn-outline" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="openDetailModal('${row.record_id}')">검사</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        window.openDetailModal = function(recId) {
+            const item = rawDataset.find(d => d.record_id === recId);
+            if (!item) return;
+
+            document.getElementById('modal-title').textContent = '[' + item.record_id + '] ' + item.store_or_dept + ' 세부 검사';
+            
+            const origSrc = item.image_filename;
+            const filename = origSrc.split('/').pop().split('\\').pop();
+            const prepSrc = 'data/ocr/preprocessed_images/prep_' + filename;
+
+            document.getElementById('modal-img-orig').src = origSrc;
+            document.getElementById('modal-img-prep').src = prepSrc;
+
+            document.getElementById('modal-meta').innerHTML = `
+                <p>• <strong>문서 ID</strong>: ${item.record_id}</p>
+                <p>• <strong>유형</strong>: ${item.document_type}</p>
+                <p>• <strong>상호/부서</strong>: ${item.store_or_dept}</p>
+                <p>• <strong>일자</strong>: ${String(item.doc_date).slice(0, 10)}</p>
+                <p>• <strong>금액</strong>: ${item.total_amount ? '₩' + item.total_amount.toLocaleString() : '-'}</p>
+                <p>• <strong>만족도</strong>: ${item.satisfaction_score ? item.satisfaction_score + '점' : '-'}</p>
+                <p>• <strong>수기 메모</strong>: ${item.handwritten_note}</p>
+                <p>• <strong>신뢰도</strong>: ${item.confidence}</p>
+                <p>• <strong>처리 상태</strong>: ${item.record_status}</p>
+            `;
+
+            document.getElementById('image-modal').classList.add('active');
+        };
+
+        document.getElementById('modal-close-btn').addEventListener('click', () => {
+            document.getElementById('image-modal').classList.remove('active');
+        });
+        window.addEventListener('click', (e) => {
+            if (e.target.id === 'image-modal') {
+                document.getElementById('image-modal').classList.remove('active');
+            }
+        });
+
+        document.getElementById('filter-doc-type').addEventListener('change', () => {
+            populateDeptFilter();
+            applyFilters();
+        });
+        document.getElementById('filter-dept').addEventListener('change', applyFilters);
+        document.getElementById('filter-status').addEventListener('change', applyFilters);
+        document.getElementById('filter-quality').addEventListener('change', applyFilters);
+        document.getElementById('table-search-input').addEventListener('input', applyFilters);
+        document.getElementById('table-limit-select').addEventListener('change', renderTable);
+
+        document.getElementById('btn-export-csv').addEventListener('click', () => {
+            const headers = ['record_id', 'document_type', 'store_or_dept', 'category', 'doc_date', 'total_amount', 'satisfaction_score', 'handwritten_note', 'confidence', 'record_status'];
+            let csv = headers.join(',') + '\n';
+            currentData.forEach(r => {
+                csv += headers.map(h => '"' + String(r[h] || '').replace(/"/g, '""') + '"').join(',') + '\n';
+            });
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ocr_dashboard_filtered.csv';
+            a.click();
+        });
+
+        populateDeptFilter();
+        applyFilters();
+    </script>
+</body>
+</html>
